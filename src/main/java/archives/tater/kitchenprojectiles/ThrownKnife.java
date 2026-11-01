@@ -112,7 +112,7 @@ public class ThrownKnife extends AbstractArrow {
 
         Entity entity = getOwner();
         var loyaltyLevel = getLoyalty();
-        if (loyaltyLevel > 0 && !isIntangible() && (returning || isNoPhysics()) && entity != null) {
+        if (loyaltyLevel > 0 && (!isIntangible() || hasBackstabbing()) && (returning || isNoPhysics()) && entity != null) {
             if (!isOwnerAlive()) {
                 if (level() instanceof ServerLevel serverWorld && pickup == AbstractArrow.Pickup.ALLOWED) {
                     spawnAtLocation(serverWorld, getPickupItem(), 0.1F);
@@ -143,10 +143,14 @@ public class ThrownKnife extends AbstractArrow {
 
     private void startReturning() {
         returning = true;
-        if (EnchantmentHelper.has(getStackClient(), ModDataComponents.BACKSTABBING.get()))
+        if (hasBackstabbing())
             ((AbstractArrowAccessor) this).callResetPiercedEntities();
         else
             ((AbstractArrowAccessor) this).callSetPierceLevel((byte) 0);
+    }
+
+    private boolean hasBackstabbing() {
+        return EnchantmentHelper.has(getStackClient(), ModDataComponents.BACKSTABBING.get());
     }
 
     private boolean isOwnerAlive() {
@@ -281,7 +285,7 @@ public class ThrownKnife extends AbstractArrow {
             case ALLOWED -> insertStack(inventory, slot, stack);
             case CREATIVE_ONLY -> player.getAbilities().instabuild;
             default -> false;
-        } || isNoPhysics() && ownedBy(player) && insertStack(inventory, slot, stack);
+        } || isNoPhysics() && (isIntangible() || ownedBy(player) && insertStack(inventory, slot, stack));
     }
 
     private static boolean insertStack(Inventory playerInventory, int slot, ItemStack stack) {
