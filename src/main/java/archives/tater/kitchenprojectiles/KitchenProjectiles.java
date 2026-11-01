@@ -61,7 +61,7 @@ public class KitchenProjectiles implements ModInitializer {
 
         EnchantmentEvents.ALLOW_ENCHANTING.register((enchantment, target, enchantingContext) ->
             target.is(ModTags.Items.KNIFE_ENCHANTABLE) &&
-                    enchantment.unwrapKey().map(key -> key == Enchantments.LOYALTY || key == Enchantments.MULTISHOT).orElse(false)
+                    enchantment.unwrapKey().map(key -> key == Enchantments.LOYALTY || key == Enchantments.MULTISHOT || key == Enchantments.PIERCING).orElse(false)
                     ? TriState.TRUE
                     : TriState.DEFAULT
         );

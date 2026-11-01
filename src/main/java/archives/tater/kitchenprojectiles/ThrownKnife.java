@@ -1,5 +1,7 @@
 package archives.tater.kitchenprojectiles;
 
+import archives.tater.kitchenprojectiles.mixin.AbstractArrowAccessor;
+
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,17 +27,21 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.jetbrains.annotations.Nullable;
 import vectorwing.farmersdelight.common.item.enchantment.BackstabbingEnchantment;
 import vectorwing.farmersdelight.common.registry.ModDataComponents;
 import vectorwing.farmersdelight.common.registry.ModItems;
 
+import static java.lang.Math.signum;
+
 public class ThrownKnife extends AbstractArrow {
     private static final EntityDataAccessor<Byte> LOYALTY = SynchedEntityData.defineId(ThrownKnife.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<ItemStack> TRACKED_STACK = SynchedEntityData.defineId(ThrownKnife.class, EntityDataSerializers.ITEM_STACK);
-    private static final EntityDataAccessor<Boolean> DEALT_DAMAGE = SynchedEntityData.defineId(ThrownKnife.class, EntityDataSerializers.BOOLEAN);
-    private boolean hasHit;
+    private static final EntityDataAccessor<Byte> PIERCE_COUNT = SynchedEntityData.defineId(ThrownKnife.class, EntityDataSerializers.BYTE);
+    private boolean returning;
     private int slot = -1;
     public int returnTimer;
 
@@ -44,7 +50,7 @@ public class ThrownKnife extends AbstractArrow {
     }
 
     public ThrownKnife(Level level, LivingEntity owner, ItemStack stack) {
-        super(KitchenProjectiles.KNIFE_ENTITY, owner, level, stack, null);
+        super(KitchenProjectiles.KNIFE_ENTITY, owner, level, stack, stack);
         entityData.set(TRACKED_STACK, getPickupItemStackOrigin()); // minecraft:intangible_projectile is removed from instance but not copy
         updateLoyalty();
         if (owner instanceof Player playerEntity) {
@@ -63,7 +69,7 @@ public class ThrownKnife extends AbstractArrow {
         super.defineSynchedData(builder);
         builder.define(LOYALTY, (byte)0);
         builder.define(TRACKED_STACK, getDefaultPickupItem());
-        builder.define(DEALT_DAMAGE, false);
+        builder.define(PIERCE_COUNT, (byte) 0);
     }
 
     @Override
@@ -72,12 +78,16 @@ public class ThrownKnife extends AbstractArrow {
             setSoundEvent(getDefaultHitGroundSoundEvent());
     }
 
-    public boolean hasDealtDamage() {
-        return entityData.get(DEALT_DAMAGE);
+    public boolean canDealDamage() {
+        return getPierceCount() <= getPierceLevel();
     }
 
-    private void setDealtDamage(boolean dealtDamage) {
-        entityData.set(DEALT_DAMAGE, dealtDamage);
+    public int getPierceCount() {
+        return entityData.get(PIERCE_COUNT);
+    }
+
+    private void setPierceCount(int pierceCount) {
+        entityData.set(PIERCE_COUNT, (byte) pierceCount);
     }
 
     private void updateLoyalty() {
@@ -97,14 +107,12 @@ public class ThrownKnife extends AbstractArrow {
     @Override
     public void tick() {
         if (inGroundTime > 4) {
-            hasHit = true;
-            if (!EnchantmentHelper.has(getStackClient(), ModDataComponents.BACKSTABBING.get()))
-                setDealtDamage(true);
+            startReturning();
         }
 
         Entity entity = getOwner();
         var loyaltyLevel = getLoyalty();
-        if (loyaltyLevel > 0 && !isIntangible() && (hasHit || isNoPhysics()) && entity != null) {
+        if (loyaltyLevel > 0 && !isIntangible() && (returning || isNoPhysics()) && entity != null) {
             if (!isOwnerAlive()) {
                 if (level() instanceof ServerLevel serverWorld && pickup == AbstractArrow.Pickup.ALLOWED) {
                     spawnAtLocation(serverWorld, getPickupItem(), 0.1F);
@@ -131,6 +139,14 @@ public class ThrownKnife extends AbstractArrow {
         }
 
         super.tick();
+    }
+
+    private void startReturning() {
+        returning = true;
+        if (EnchantmentHelper.has(getStackClient(), ModDataComponents.BACKSTABBING.get()))
+            ((AbstractArrowAccessor) this).callResetPiercedEntities();
+        else
+            ((AbstractArrowAccessor) this).callSetPierceLevel((byte) 0);
     }
 
     private boolean isOwnerAlive() {
@@ -161,7 +177,7 @@ public class ThrownKnife extends AbstractArrow {
     @Nullable
     @Override
     protected EntityHitResult findHitEntity(Vec3 currentPosition, Vec3 nextPosition) {
-        return hasDealtDamage() ? null : super.findHitEntity(currentPosition, nextPosition);
+        return canDealDamage() ? super.findHitEntity(currentPosition, nextPosition) : null;
     }
 
     @SuppressWarnings("deprecation")
@@ -188,8 +204,6 @@ public class ThrownKnife extends AbstractArrow {
             }
         }
 
-        hasHit = true;
-        setDealtDamage(true);
         if (entity.hurtOrSimulate(damageSource, damage)) {
             if (entity.getType() == EntityTypes.ENDERMAN) {
                 return;
@@ -204,9 +218,41 @@ public class ThrownKnife extends AbstractArrow {
             }
         }
 
-        setDeltaMovement(getDeltaMovement().multiply(-0.01, -0.1, -0.01));
+        setPierceCount(getPierceCount() + 1);
+        if (getPierceCount() >= getPierceLevel() + 1) {
+            setDeltaMovement(getDeltaMovement().multiply(-0.01, -0.1, -0.01));
+            startReturning();
+        } else {
+            getPiercedIds().add(entity.getId());
+        }
 
         playSound(KitchenProjectilesSounds.hit(getPickupItemStackOrigin()), 1.0F, 1.0F);
+    }
+
+    @Override
+    protected void onHitBlock(BlockHitResult hitResult) {
+        var state = this.level().getBlockState(hitResult.getBlockPos());
+        ((AbstractArrowAccessor) this).setLastState(state);
+        state.onProjectileHit(this.level(), state, hitResult, this);
+        var weaponItem = this.getWeaponItem();
+        if (this.level() instanceof ServerLevel serverLevel && weaponItem != null) {
+            this.hitBlockEnchantmentEffects(serverLevel, hitResult, weaponItem);
+        }
+
+        Vec3 movement = getDeltaMovement();
+        Vec3 offsetDirection = new Vec3(signum(movement.x), signum(movement.y), signum(movement.z));
+        Vec3 scaledMovement = offsetDirection.scale(0.05F);
+        setPos(position().subtract(scaledMovement));
+        setDeltaMovement(Vec3.ZERO);
+        playSound(getHitGroundSoundEvent(), 1.0F, 1.2F / (random.nextFloat() * 0.2F + 0.9F));
+        setInGround(true);
+    }
+
+    private IntOpenHashSet getPiercedIds() {
+        var ids = ((AbstractArrowAccessor) this).getPiercingIgnoreEntityIds();
+        if (ids == null)
+            ((AbstractArrowAccessor) this).setPiercingIgnoreEntityIds(ids = new IntOpenHashSet(5));
+        return ids;
     }
 
     @Override
@@ -261,8 +307,8 @@ public class ThrownKnife extends AbstractArrow {
     @Override
     protected void readAdditionalSaveData(ValueInput view) {
         super.readAdditionalSaveData(view);
-        hasHit = view.getBooleanOr("HasHit", false);
-        setDealtDamage(view.getBooleanOr("DealtDamage", false));
+        returning = view.getBooleanOr("returning", false);
+        setPierceCount(view.getByteOr("pierce_count", (byte) 0));
         updateLoyalty();
         slot = view.getIntOr("Slot", -1);
     }
@@ -270,8 +316,8 @@ public class ThrownKnife extends AbstractArrow {
     @Override
     protected void addAdditionalSaveData(ValueOutput view) {
         super.addAdditionalSaveData(view);
-        view.putBoolean("HasHit", hasHit);
-        view.putBoolean("DealtDamage", hasDealtDamage());
+        view.putBoolean("returning", returning);
+        view.putByte("pierce_count", (byte) getPierceCount());
         view.putInt("Slot", slot);
     }
 
@@ -295,8 +341,8 @@ public class ThrownKnife extends AbstractArrow {
     @Override
     protected void onBelowWorld() {
         if (getLoyalty() <= 0) super.onBelowWorld();
-        if (!hasHit) {
-            hasHit = true;
+        if (!returning) {
+            startReturning();
             setDeltaMovement(0, 0, 0);
         }
     }

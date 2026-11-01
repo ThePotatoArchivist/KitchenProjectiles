@@ -11,7 +11,7 @@
   },
   "mixins": [
     "AvatarRendererMixin",
-    "ItemInHandLayerMixin",
-    "FirstPersonHandsAndItemsRendererMixin"
+    "FirstPersonHandsAndItemsRendererMixin",
+    "ItemInHandLayerMixin"
   ]
 }
