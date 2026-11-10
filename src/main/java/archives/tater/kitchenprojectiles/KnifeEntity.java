@@ -42,19 +42,11 @@ public class KnifeEntity extends AbstractArrow {
         super(entityType, level);
     }
 
-    public KnifeEntity(Level level, LivingEntity owner, ItemStack stack) {
+    public KnifeEntity(Level level, LivingEntity owner, ItemStack stack, int slot) {
         super(KitchenProjectiles.KNIFE_ENTITY, owner, level, stack, null);
         entityData.set(TRACKED_STACK, getPickupItemStackOrigin()); // minecraft:intangible_projectile is removed from instance but not copy
         updateLoyalty();
-        if (owner instanceof Player playerEntity) {
-            var inventory = playerEntity.getInventory();
-            var size = inventory.getContainerSize();
-            for (int iSlot = 0; iSlot < size; iSlot++)
-                if (inventory.getItem(iSlot) == stack) {
-                    slot = iSlot;
-                    break;
-                }
-        }
+        this.slot = slot;
     }
 
     @Override
