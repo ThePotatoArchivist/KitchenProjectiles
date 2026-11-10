@@ -23,6 +23,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Item;
@@ -34,7 +35,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import vectorwing.farmersdelight.common.registry.ModBlocks;
 
@@ -90,13 +90,16 @@ public abstract class ItemMixin {
 
         var multishot = EnchantmentHelper.processProjectileCount(serverLevel, stack, livingEntity, 1);
         var spread = EnchantmentHelper.processProjectileSpread(serverLevel, stack, livingEntity, 0f);
+        var slot = playerEntity.getUsedItemHand() == InteractionHand.MAIN_HAND
+                ? playerEntity.getInventory().selected
+                : Inventory.SLOT_OFFHAND;
 
         for (var i = 0; i < multishot; i++) {
             var projectileStack = stack.copyWithCount(1);
             if (i != 0)
                 projectileStack.set(DataComponents.INTANGIBLE_PROJECTILE, Unit.INSTANCE);
 
-            var knifeEntity = new KnifeEntity(level, playerEntity, projectileStack);
+            var knifeEntity = new KnifeEntity(level, playerEntity, projectileStack, slot);
 
             var spreadIndex = (2 * (i % 2) - 1) * (i + 1) / 2; // 0, 1, -1, 2, -2, etc.
 
