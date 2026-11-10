@@ -21,6 +21,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.Item;
@@ -89,13 +90,16 @@ public abstract class ItemMixin {
 
         var multishot = EnchantmentHelper.processProjectileCount(serverLevel, itemStack, entity, 1);
         var spread = EnchantmentHelper.processProjectileSpread(serverLevel, itemStack, entity, 0f);
+        var slot = playerEntity.getUsedItemHand() == InteractionHand.MAIN_HAND
+                ? playerEntity.getInventory().getSelectedSlot()
+                : Inventory.SLOT_OFFHAND;
 
         for (var i = 0; i < multishot; i++) {
             var projectileStack = itemStack.copyWithCount(1);
             if (i != 0)
                 projectileStack.set(DataComponents.INTANGIBLE_PROJECTILE, Unit.INSTANCE);
 
-            var knifeEntity = new ThrownKnife(level, playerEntity, projectileStack);
+            var knifeEntity = new ThrownKnife(level, playerEntity, projectileStack, slot);
 
             var spreadIndex = (2 * (i % 2) - 1) * (i + 1) / 2; // 0, 1, -1, 2, -2, etc.
 
