@@ -3,6 +3,7 @@
   "package": "archives.tater.kitchenprojectiles.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "AbstractArrowAccessor",
     "DamageSourceMixin",
     "DamageSourcePredicateMixin",
     "ItemMixin",
@@ -11,7 +12,6 @@
     "enchancement.EnchantmentHelperMixin",
     "enchancement.FrozenComponentMixin",
     "enchancement.LivingEntityMixin",
-    "enchancement.RandomChanceWithEnchantedBonusLootConditionMixin",
     "enchancement.RebalanceEquipmentEventMixin",
     "enchancement.RebalanceEquipmentEventTickMixin"
   ],

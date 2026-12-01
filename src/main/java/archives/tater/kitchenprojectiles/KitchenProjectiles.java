@@ -3,18 +3,20 @@ package archives.tater.kitchenprojectiles;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.item.v1.EnchantmentEvents;
 import net.fabricmc.fabric.api.util.TriState;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.Enchantment;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import vectorwing.farmersdelight.common.tag.ModTags;
@@ -52,6 +54,8 @@ public class KitchenProjectiles implements ModInitializer {
 
     public static final TagKey<Item> LIGHT_KNIVES = TagKey.create(Registries.ITEM, id("light_knives"));
 
+	public static final TagKey<Enchantment> KNIFE_ENCHANTMENTS = TagKey.create(Registries.ENCHANTMENT, id("knife_enchantments"));
+
 	@Override
 	public void onInitialize() {
 		// This code runs as soon as Minecraft is in a mod-load-ready state.
@@ -60,8 +64,7 @@ public class KitchenProjectiles implements ModInitializer {
 		KitchenProjectilesSounds.init();
 
         EnchantmentEvents.ALLOW_ENCHANTING.register((enchantment, target, enchantingContext) ->
-            target.is(ModTags.Items.KNIFE_ENCHANTABLE) &&
-                    enchantment.unwrapKey().map(key -> key == Enchantments.LOYALTY || key == Enchantments.MULTISHOT).orElse(false)
+            target.is(ModTags.Items.KNIFE_ENCHANTABLE) && enchantment.is(KNIFE_ENCHANTMENTS)
                     ? TriState.TRUE
                     : TriState.DEFAULT
         );
