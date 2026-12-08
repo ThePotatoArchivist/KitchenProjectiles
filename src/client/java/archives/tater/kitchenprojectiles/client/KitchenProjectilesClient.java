@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 
 public class KitchenProjectilesClient implements ClientModInitializer {
@@ -26,6 +27,6 @@ public class KitchenProjectilesClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		// This entrypoint is suitable for setting up client-specific logic, such as rendering.
-		EntityRenderers.register(KitchenProjectiles.KNIFE_ENTITY, KnifeEntityRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, KitchenProjectiles.KNIFE_ENTITY, KnifeEntityRenderer::new);
 	}
 }
