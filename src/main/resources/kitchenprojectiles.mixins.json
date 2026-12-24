@@ -16,5 +16,8 @@
   },
   "client": [
     "client.ItemRendererMixin"
-  ]
+  ],
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  }
 }
