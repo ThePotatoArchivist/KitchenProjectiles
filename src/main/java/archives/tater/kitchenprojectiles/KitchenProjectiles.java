@@ -18,6 +18,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 
 import org.slf4j.Logger;
@@ -33,6 +34,8 @@ public class KitchenProjectiles {
     }
 
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
+
+    public static final ThreadLocal<ItemStack> CONTEXT_THROWN_KNIFE_WEAPON = new ThreadLocal<>();
 
     public static final DeferredHolder<EntityType<?>, EntityType<KnifeEntity>> KNIFE_ENTITY = ENTITIES.register("knife", () ->
             EntityType.Builder.<KnifeEntity>of(KnifeEntity::new, MobCategory.MISC)

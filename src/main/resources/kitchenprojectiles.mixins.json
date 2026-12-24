@@ -5,7 +5,9 @@
   "mixins": [
     "DamageSourceMixin",
     "DamageSourcePredicateMixin",
+    "EntityEquipmentPredicateMixin",
     "ItemMixin",
+    "LivingEntityMixin",
     "PersistentProjectileEntityMixin"
   ],
   "injectors": {
