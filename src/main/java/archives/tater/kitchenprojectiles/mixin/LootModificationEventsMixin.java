@@ -9,7 +9,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-import net.minecraft.advancements.predicates.entity.EntityTypePredicate;
+import net.minecraft.advancements.criterion.EntityTypePredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -19,14 +19,14 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 import vectorwing.farmersdelight.refabricated.LootModificationEvents;
 
-import static net.minecraft.advancements.predicates.entity.EntityPredicate.Builder.entity;
+import static net.minecraft.advancements.criterion.EntityPredicate.Builder.entity;
 import static net.minecraft.world.level.storage.loot.predicates.AnyOfCondition.anyOf;
 import static net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition.hasProperties;
 
 @Mixin(LootModificationEvents.class)
 public class LootModificationEventsMixin {
     @SuppressWarnings("NullableProblems")
-    @Definition(id = "hasProperties", method = "Lnet/minecraft/world/level/storage/loot/predicates/LootItemEntityPropertyCondition;hasProperties(Lnet/minecraft/world/level/storage/loot/LootContext$EntityTarget;Lnet/minecraft/advancements/predicates/entity/EntityPredicate$Builder;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition$Builder;")
+    @Definition(id = "hasProperties", method = "Lnet/minecraft/world/level/storage/loot/predicates/LootItemEntityPropertyCondition;hasProperties(Lnet/minecraft/world/level/storage/loot/LootContext$EntityTarget;Lnet/minecraft/advancements/criterion/EntityPredicate$Builder;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition$Builder;")
     @Definition(id = "ATTACKER", field = "Lnet/minecraft/world/level/storage/loot/LootContext$EntityTarget;ATTACKER:Lnet/minecraft/world/level/storage/loot/LootContext$EntityTarget;")
     @Expression("hasProperties(ATTACKER, ?)")
     @ModifyExpressionValue(
